@@ -28,7 +28,7 @@ with sync_playwright() as p:
     try:
         page.goto(f"http://127.0.0.1:{server.server_port}/freewrl.html", timeout=30000)
     
-        page.wait_for_timeout(90000)        # Retrieve the auto-generated file path if needed
+        page.wait_for_timeout(120000)        # Retrieve the auto-generated file path if needed
         video_path = page.video.path()
         
         # You MUST close the context for the video to finish writing to disk

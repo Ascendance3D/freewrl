@@ -32,6 +32,10 @@ X3D Geometry2D  Component
 #include <display.h>
 #include <internal.h>
 
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
+
 #include <libFreeWRL.h>
 
 #include "../vrml_parser/Structs.h"

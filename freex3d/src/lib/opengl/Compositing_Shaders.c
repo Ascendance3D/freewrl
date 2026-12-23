@@ -681,7 +681,9 @@ varying vec4 castle_Color; //DA diffuse ambient term \n\
 */ \n\
 \n\
 #ifdef LIT \n\
+#ifndef MAX_LIGHTS \n\
 #define MAX_LIGHTS 8 \n\
+#endif \n\
 uniform int lightcount; \n\
 #ifdef LITE \n\
 //uniform float lightRadius[MAX_LIGHTS]; \n\
@@ -928,7 +930,11 @@ void main(void) \n\
   /* PLUG: vertex_eye_space (castle_vertex_eye, castle_normal_eye) */ \n\
    \n\
 // STEP 2 MATERIAL SECTION \n\
+#ifdef WEB_ES3 \n\
+  fw_MaterialParameters ourMat; if(material_side < 2) ourMat = fw_FrontMaterial; else ourMat = fw_BackMaterial; \n\
+#else \n\
   fw_MaterialParameters ourMat = material_side < 2 ? fw_FrontMaterial : fw_BackMaterial; \n\
+#endif \n\
   //default unlits in case we dont set them \n\
   castle_UnlitColor = vec4(1.0,1.0,1.0,1.0); \n\
   castle_MaterialDiffuseAlpha = 1.0; \n\
@@ -1309,7 +1315,9 @@ out vec4 FragColor; \n\
 varying vec4 castle_Color; \n\
  \n\
 #ifdef LITE \n\
+#ifndef MAX_LIGHTS \n\
 #define MAX_LIGHTS 8 \n\
+#endif \n\
 #ifdef SHADOW \n\
 //for shadows, shape frag coord transformed into light system by vertex shader \n\
 uniform mat4 lightMat[8]; \n\
@@ -1596,6 +1604,13 @@ uniform sampler2D textureUnit[8]; \n\
 //shared sampler2D array -PTM or PBR use \n\
 uniform sampler2D textureUnit[16]; \n\
 #endif //SHADOW  || CUB || PROJTEX\n\
+#ifdef WEB_ES3 \n\
+vec4 fw_texA(int i, vec2 uv){ if(i==0) return texture(textureUnit[0],uv); if(i==1) return texture(textureUnit[1],uv); if(i==2) return texture(textureUnit[2],uv); if(i==3) return texture(textureUnit[3],uv); if(i==4) return texture(textureUnit[4],uv); if(i==5) return texture(textureUnit[5],uv); if(i==6) return texture(textureUnit[6],uv); if(i==7) return texture(textureUnit[7],uv); return vec4(1.0); } \n\
+vec2 fw_texSize(int i){ if(i==0) return vec2(textureSize(textureUnit[0],0)); if(i==1) return vec2(textureSize(textureUnit[1],0)); if(i==2) return vec2(textureSize(textureUnit[2],0)); if(i==3) return vec2(textureSize(textureUnit[3],0)); if(i==4) return vec2(textureSize(textureUnit[4],0)); if(i==5) return vec2(textureSize(textureUnit[5],0)); if(i==6) return vec2(textureSize(textureUnit[6],0)); if(i==7) return vec2(textureSize(textureUnit[7],0)); return vec2(1.0); } \n\
+#if defined(SHADOW) || defined(CUB) || defined(PROJTEX) \n\
+vec4 fw_texCube(int i, vec3 c){ if(i==0) return texture(textureUnitCube[0],c); if(i==1) return texture(textureUnitCube[1],c); if(i==2) return texture(textureUnitCube[2],c); if(i==3) return texture(textureUnitCube[3],c); if(i==4) return texture(textureUnitCube[4],c); if(i==5) return texture(textureUnitCube[5],c); if(i==6) return texture(textureUnitCube[6],c); if(i==7) return texture(textureUnitCube[7],c); return vec4(1.0); } \n\
+#endif \n\
+#endif \n\
 #if defined(SHADOW) || defined(PROJTEX) //this stuff only works in the fragment shader \n\
 float local3D2cubedepth(in vec3 local, in float near, in float far) \n\
 { \n\
@@ -1629,13 +1644,21 @@ float ShadowCalculation(in int ilight, in vec3 lightdir) \n\
       vec3 pc = lightCoord.xyz; \n\
       pc.yz = -pc.yz; \n\
 	  vec3 nc = normalize(pc); \n\
+#ifdef WEB_ES3 \n\
+      closestDepth = fw_texCube(fw_LightSource[ilight].depthmap, nc).r; \n\
+#else \n\
       closestDepth = texture(textureUnitCube[fw_LightSource[ilight].depthmap], nc).r; \n\
+#endif \n\
       currentDepth = local3D2cubedepth(pc,.1,fw_LightSource[ilight].lightRadius); \n\
     }else{ \n\
 	  // transform to [0,1] range \n\
 	  projCoords = projCoords * 0.5 + 0.5; \n\
 	  // get closest depth value from light's perspective (using [0,1] range fragPosLight as coords) \n\
+#ifdef WEB_ES3 \n\
+	  closestDepth = fw_texA(fw_LightSource[ilight].depthmap, projCoords.xy).r; \n\
+#else \n\
 	  closestDepth = texture(textureUnit[fw_LightSource[ilight].depthmap], projCoords.xy).r; \n\
+#endif \n\
 	  // get depth of current fragment from light's perspective \n\
 	  currentDepth = projCoords.z; \n\
       if (projCoords.z > 1.0) \n\
@@ -1657,12 +1680,20 @@ float ShadowCalculation(in int ilight, in vec3 lightdir) \n\
     //shadow = closestDepth; \n\
 #ifdef PCF \n\
 	shadow = 0.0; \n\
+#ifdef WEB_ES3 \n\
+	vec2 texelSize = 1.0 / fw_texSize(fw_LightSource[ilight].depthmap); \n\
+#else \n\
 	vec2 texelSize = 1.0 / textureSize(textureUnit[fw_LightSource[ilight].depthmap], 0); \n\
+#endif \n\
 	for (int x = -1; x <= 1; ++x) \n\
 	{ \n\
 		for (int y = -1; y <= 1; ++y) \n\
 		{ \n\
+#ifdef WEB_ES3 \n\
+			float pcfDepth = fw_texA(fw_LightSource[ilight].depthmap, projCoords.xy + vec2(x, y) * texelSize).r; \n\
+#else \n\
 			float pcfDepth = texture(textureUnit[fw_LightSource[ilight].depthmap], projCoords.xy + vec2(x, y) * texelSize).r; \n\
+#endif \n\
 			shadow += currentDepth - bias > pcfDepth ? 1.0 : 0.0; \n\
 		} \n\
 	} \n\
@@ -1726,7 +1757,11 @@ vec4 fragProjCalTexCoord(in vec4 frag_color) { \n\
 				if(ptm.shadows > 0){ \n\
 					vec3 nc = normalize(pc); \n\
                     nc.yz = -nc.yz; \n\
+#ifdef WEB_ES3 \n\
+					float closestDepth = fw_texCube(ptm.depthmap, nc).r; \n\
+#else \n\
 					float closestDepth = texture(textureUnitCube[ptm.depthmap], nc).r; \n\
+#endif \n\
 					float currentDepth = local3D2cubedepth(pc,.1,ptm.farDistance); \n\
 					//float currentDepth = length(nc); \n\
 					//float bias = max(0.05 * (1.0 - dot(normal, lightDir)), 0.005); \n\
@@ -1740,7 +1775,11 @@ vec4 fragProjCalTexCoord(in vec4 frag_color) { \n\
 			  //pc.yz = -pc.yz; //renderman cubemap convention \n\
 			  vec3 nc = normalize(pc); \n\
 			  struct TextureDescriptor tdesc = tdescs[ptm.tstart]; \n\
+#ifdef WEB_ES3 \n\
+			  frag_color.rgb = fw_texCube(tdesc.tindex, nc).rgb; \n\
+#else \n\
 			  frag_color.rgb = texture(textureUnitCube[tdesc.tindex], nc).rgb; \n\
+#endif \n\
 			  frag_color.rgb = frag_color.rgb * ptm.color * ptm.intensity; \n\
               frag_color.a = 1.0; \n\
             } \n\
@@ -1768,7 +1807,11 @@ vec4 fragProjCalTexCoord(in vec4 frag_color) { \n\
 						float currentDepth = pptex.z; \n\
 						//if (pptex.z > 1.0) \n\
 						//  currentDepth = 1.0; \n\
+#ifdef WEB_ES3 \n\
+						float closestDepth = fw_texA(ptm.depthmap, pptex.xy).r; \n\
+#else \n\
 						float closestDepth = texture2D(textureUnit[ptm.depthmap],pptex.xy).r; \n\
+#endif \n\
 						//float bias = max(0.05 * (1.0 - dot(normal, lightDir)), 0.005); \n\
 						float bias = 0.005; \n\
 						// check whether current frag pos is in shadow \n\
@@ -1831,8 +1874,14 @@ vec3 LINEARtoSRGB(vec3 color) \n\
 } \n\
 // << PhYSICAL LIGHTING \n\
 //GETTERS \n\
+#ifdef WEB_ES3 \n\
+fw_MaterialParameters mat; \n\
+#else \n\
 fw_MaterialParameters mat = fw_FrontMaterial; \n\
+#endif \n\
 // material.maps: iuse [0] normal [1] emissive [2] occlusion [3] diffuse OR base [4] shininess OR metallicRoughness [5] specular [6] ambient \n\
+#ifdef WEB_ES3 \n\
+#endif \n\
 vec4 sample_map(in int iuse, in int istage, in bool apply_gamma){ \n\
     //simpler than texture_apply, just for 1 texture \n\
 	vec4 nc = vec4(1.0,1.0,1.0,1.0); \n\
@@ -1841,10 +1890,22 @@ vec4 sample_map(in int iuse, in int istage, in bool apply_gamma){ \n\
     int samplr = mat.samplr[mat.tstart[iuse]+istage]; \n\
     #ifdef CUB \n\
     if(samplr == 1) \n\
+#ifdef WEB_ES3 \n\
+      nc = fw_texCube(tex_index, fw_TexCoord[coord_index].xyz); \n\
+#else \n\
       nc = texture(textureUnitCube[tex_index], fw_TexCoord[coord_index].xyz); \n\
+#endif \n\
     else \n\
     #endif //CUB \n\
+#ifdef WEB_ES3 \n\
+      nc = fw_texA(tex_index,fw_TexCoord[coord_index].st); \n\
+#else \n\
+#ifdef WEB_ES3 \n\
+      nc = fw_texA(tex_index, fw_TexCoord[coord_index].st); \n\
+#else \n\
       nc = texture2D(textureUnit[tex_index],fw_TexCoord[coord_index].st); \n\
+#endif \n\
+#endif \n\
 	if(apply_gamma) nc = SRGBtoLINEAR(nc); \n\
 	return nc; \n\
 } \n\
@@ -3840,6 +3901,17 @@ int getSpecificShaderSourceCastlePlugs (const GLchar **vertexSource, const GLcha
 	// CastlePlugs: allows users to add effects on to uberShader with PLUGs
 	// - and internally, we can do a few permutations with PLUGs too
 
+#ifdef __EMSCRIPTEN__
+	if(1){
+		char* web_es3 = "es\nprecision highp float;\nprecision highp int;\nprecision highp sampler3D;";
+		AddVersion0(SHADERPART_VERTEX, 300, web_es3, CompleteCode);
+		AddVersion0(SHADERPART_FRAGMENT, 300, web_es3, CompleteCode);
+		AddDefine(SHADERPART_VERTEX, "FULL", CompleteCode);
+		AddDefine(SHADERPART_FRAGMENT, "FULL", CompleteCode);
+		AddDefine(SHADERPART_VERTEX, "WEB_ES3", CompleteCode);
+		AddDefine(SHADERPART_FRAGMENT, "WEB_ES3", CompleteCode);
+	} else
+#endif
 	if(isMobile){
 		int iver = 100;
 		char* aver = "";
@@ -4824,7 +4896,9 @@ void PLUG_ray_apply (inout vec4 raysum) { \n\
 // http://www.web3d.org/documents/specifications/19775-1/V3.3/Part01/components/volume.html#ShadedVolumeStyle
 static const GLchar *plug_voxel_SHADED =	"\
 #ifdef LITE \n\
+#ifndef MAX_LIGHTS \n\
 #define MAX_LIGHTS 8 \n\
+#endif \n\
 uniform int lightcount; \n\
 //uniform float lightRadius[MAX_LIGHTS]; \n\
 uniform int lightType[MAX_LIGHTS];//ANGLE like this \n\
@@ -5138,6 +5212,17 @@ int getSpecificShaderSourceVolume (const GLchar **vertexSource, const GLchar **f
 		GLSL_max_version = get_GLSL_max_version();
 	}
 
+#ifdef __EMSCRIPTEN__
+	if(1){
+		char* web_es3 = "es\nprecision highp float;\nprecision highp int;\nprecision highp sampler3D;";
+		AddVersion0(SHADERPART_VERTEX, 300, web_es3, CompleteCode);
+		AddVersion0(SHADERPART_FRAGMENT, 300, web_es3, CompleteCode);
+		AddDefine(SHADERPART_VERTEX, "FULL", CompleteCode);
+		AddDefine(SHADERPART_FRAGMENT, "FULL", CompleteCode);
+		AddDefine(SHADERPART_VERTEX, "WEB_ES3", CompleteCode);
+		AddDefine(SHADERPART_FRAGMENT, "WEB_ES3", CompleteCode);
+	} else
+#endif
 	if (isMobile) {
 		int iver = 100;
 		char* aver = "";

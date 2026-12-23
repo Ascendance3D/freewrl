@@ -1995,11 +1995,13 @@ void move_texture_to_opengl(textureTableIndexStruct_s* me) {
 			FW_GL_TEXPARAMETERF(GL_TEXTURE_2D,GL_TEXTURE_MAX_ANISOTROPY_EXT,anisotropicDegree);
 #endif
 			iformat = GL_RGBA;
+#ifndef __EMSCRIPTEN__ /* WebGL has no generic GL_COMPRESSED_RGBA */
 			if (compression != GL_NONE) {
 				iformat = GL_COMPRESSED_RGBA;
 				//FW_GL_TEXPARAMETERI(GL_TEXTURE_2D, GL_TEXTURE_INTERNAL_FORMAT, GL_COMPRESSED_RGBA);
 				//glHint(GL_TEXTURE_COMPRESSION_HINT, compression);
 			}
+#endif
 			npot = rdr_caps->av_npot_texture;
 			x = me->x;
 			y = me->y; // * me->z; //takes care of texture3D using strip image

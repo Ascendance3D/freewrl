@@ -29,6 +29,7 @@ texture enabling - works for single texture, for multitexture.
 
 
 #include <config.h>
+#include <string.h>
 #include <system.h>
 #include <display.h>
 #include <internal.h>
@@ -182,6 +183,44 @@ GLuint getCheckerboardTextureCube() {
 	compile_checkerboard_textureCube();
 	return checkerboard_textureCube;
 }
+#ifdef __EMSCRIPTEN__
+/* WebGL rejects a draw when samplers of different types share a texture unit.
+   Give each sampler type its own spare unit, from the top down. */
+static void web_park_samplers(void){
+	GLint program = 0, count = 0, maxunits = 16;
+	GLenum types[8];
+	int ntypes = 0, has2d = 0, hascube = 0;
+	glGetIntegerv(GL_CURRENT_PROGRAM, &program);
+	if(!program) return;
+	glGetIntegerv(GL_MAX_TEXTURE_IMAGE_UNITS, &maxunits);
+	glGetProgramiv(program, GL_ACTIVE_UNIFORMS, &count);
+	for(GLint u=0;u<count;u++){
+		char nm[256]; GLint sz; GLenum ty;
+		glGetActiveUniform(program, u, sizeof(nm), NULL, &sz, &ty, nm);
+		if(ty == GL_SAMPLER_2D) has2d = 1;
+		if(ty == GL_SAMPLER_CUBE) hascube = 1;
+	}
+	/* a single-type program cannot clash: leave its units as FreeWRL set them */
+	if(!has2d || !hascube) return;
+	for(GLint u=0;u<count;u++){
+		char name[256], elem[300];
+		GLint size; GLenum type; int t;
+		glGetActiveUniform(program, u, sizeof(name), NULL, &size, &type, name);
+		if(type != GL_SAMPLER_2D && type != GL_SAMPLER_CUBE &&
+		   type != GL_SAMPLER_3D && type != GL_SAMPLER_2D_ARRAY) continue;
+		for(t=0;t<ntypes;t++) if(types[t] == type) break;
+		if(t == ntypes) types[ntypes++] = type;
+		name[strcspn(name, "[")] = 0;
+		for(GLint e=0;e<size;e++){
+			if(size > 1) snprintf(elem, sizeof(elem), "%s[%d]", name, (int)e);
+			else snprintf(elem, sizeof(elem), "%s", name);
+			GLint loc = glGetUniformLocation(program, elem);
+			if(loc >= 0) glUniform1i(loc, maxunits - 1 - t);
+		}
+	}
+}
+#endif
+
 void clear_textureUnit_used(){
 	//call this in child_shape just before you start sending data / textures to the shader program
 	ppRenderTextures p;
@@ -196,6 +235,11 @@ void clear_textureUnit_used(){
 	p->textureUnit_used = 0;  //start at 1 and leave TEXTURE0 for debugging?
 #ifdef FW_GL_CORE_PROFILE
 	fw_core_park_samplers();
+#endif
+#ifdef __EMSCRIPTEN__
+	/* drop arrays left enabled by the last batch (Emscripten FULL_ES2 asserts on stale client arrays) */
+	for(int i=0;i<16;i++) glDisableVertexAttribArray(i);
+	web_park_samplers();
 #endif
 }
 int next_textureUnit(){
@@ -943,7 +987,9 @@ void textureTransform_start() {
 						kunit = share_or_next_material_sampler_index_Cube(textures[j]);//returns index into shader samplerCube texterUnitCube[kunit]
 						//kunit = share_or_next_material_sampler_index_Cube(getCheckerboardTextureCube());//returns index into shader samplerCube texterUnitCube[kunit]
 						PRINT_GL_ERROR_IF_ANY("TT_start_ aftr bind cube");
+#ifndef __EMSCRIPTEN__ /* not a WebGL capability */
 						glEnable(GL_TEXTURE_CUBE_MAP_SEAMLESS);
+#endif
 						PRINT_GL_ERROR_IF_ANY("TT_start_ aftr seamless");
 
 					}

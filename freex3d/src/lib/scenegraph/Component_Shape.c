@@ -31,6 +31,9 @@ X3D Shape Component
 #include <system.h>
 #include <display.h>
 #include <internal.h>
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 
 #include <libFreeWRL.h>
 
@@ -1456,10 +1459,16 @@ void child_Shape (struct X3D_Shape *node) {
 				enableGlobalShader(scap);
 				sendMatriciesToShader(scap);  //send matrices
 				render_node(tmpNG);
+				/*
 				if (peek_group_visible()) {  //v4 X3DGroupingNode .visible 
 					//reallyDraw();
 					reallyDrawOnce();
 				}
+				*/
+		                if (peek_group_visible()) {
+                    			PRINT_GL_ERROR_IF_ANY("child_shape before reallyDrawOnce");
+                    			reallyDrawOnce();
+                		}
 				clearDraw(); //other shaders like cursorDraw, extent6f_draw need this stack cleared
 				finishedWithGlobalShader();
 
@@ -1690,14 +1699,17 @@ void child_Shape (struct X3D_Shape *node) {
 		push_shape(node);
 		render_node(tmpNG);
 		//PRINT_GL_ERROR_IF_ANY("AFTER render node");
-
-			
+	// ADDITIONS START HERE
+        int shape_is_visible = peek_group_visible();
+        if (shape_is_visible) {
+            PRINT_GL_ERROR_IF_ANY("child_shape before reallyDrawOnce");
+            reallyDrawOnce();
 		//printf("%s",stringNodeType(tmpNG->_nodeType));
 		//solid TRUE/FALSE on geom controls if backface culling
-		if(peek_group_visible()){  //v4 X3DGroupingNode .visible 
-			PRINT_GL_ERROR_IF_ANY("child_shape before reallyDrawOnce");
+		// if(peek_group_visible()){  //v4 X3DGroupingNode .visible 
+			// PRINT_GL_ERROR_IF_ANY("child_shape before reallyDrawOnce");
 			//reallyDraw();
-			reallyDrawOnce();
+			// reallyDrawOnce();
 			//PRINT_GL_ERROR_IF_ANY("child_shape after reallyDrawOnce");
 			static int err_count = 0;
 			if (err_count < 10) {

@@ -1602,7 +1602,9 @@ struct fw_MaterialParameters { \n\
   //int cindex[7]; // which geometry multitexcoord channel 0=default \n\
 }; \n\
 uniform fw_MaterialParameters fw_FrontMaterial; \n\
+#ifndef MAX_LIGHTS \n\
 #define MAX_LIGHTS 8 \n\
+#endif \n\
 uniform int lightcount; \n\
 uniform int lightType[MAX_LIGHTS];//ANGLE like this \n\
 struct fw_LightSourceParameters { \n\
@@ -3160,6 +3162,7 @@ static void getShaderCommonInterfaces (s_shader_capabilities_t *me) {
 
 	/* for FillProperties */
 	me->pointSize = GET_UNIFORM(myProg, "u_pointSize");
+	me->myPointSize = -1; /* no such uniform: never leave the MALLOC garbage */
 	me->pointAttenuation = GET_UNIFORM(myProg, "u_pointAttenuation");
 	me->pointRange = GET_UNIFORM(myProg, "u_pointSizeRange");
 	me->pointColorMode = GET_UNIFORM(myProg, "u_pointColorMode");

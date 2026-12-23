@@ -530,7 +530,12 @@ void fwl_clearCurrentHandle(void)
 	pthread_setspecific(threadSpecificKey,currentHandle);
 
 }
+
+#ifdef WASM_STUBS
+ttglobal gglobal(void){
+#else
 ttglobal gglobal(char *fi, int *li){
+#endif
 	ttglobal tg = NULL;
 #ifdef DISABLER	
     if (done_main_UI_thread_once)

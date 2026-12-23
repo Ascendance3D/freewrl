@@ -410,7 +410,9 @@ void sendProjectorInfo()
 					kunit = share_or_next_material_sampler_index_Cube(textures[i]);//returns index into shader samplerCube texterUnitCube[kunit]
 					//kunit = share_or_next_material_sampler_index_Cube(getCheckerboardTextureCube());//returns index into shader samplerCube texterUnitCube[kunit]
 					PRINT_GL_ERROR_IF_ANY("TT_start_ aftr bind cube");
+#ifndef __EMSCRIPTEN__ /* not a WebGL capability */
 					glEnable(GL_TEXTURE_CUBE_MAP_SEAMLESS);
+#endif
 					PRINT_GL_ERROR_IF_ANY("TT_start_ aftr seamless");
 					iunit = tunitCube(kunit);//returns i as in GL_TEXTUREi, to be stored in samplerCube textureUnitCube[kunit]
 					glUniform1i(me->textureUnitCube[kunit], iunit);

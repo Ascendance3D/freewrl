@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<X3D profile="Interchange" version="3.3">
+  <Scene>
+    <Background skyColor="0.12 0.16 0.24"/>
+    <Shape>
+      <Appearance>
+        <Material diffuseColor="0.2 0.75 0.9" specularColor="0.8 0.8 0.8" shininess="0.5"/>
+      </Appearance>
+      <Sphere radius="1.5"/>
+    </Shape>
+  </Scene>
+</X3D>

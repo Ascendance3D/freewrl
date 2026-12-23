@@ -3161,3 +3161,22 @@ void _textureThread(void *globalcontext)
 	tg->threads.TextureThreadRunning = FALSE;
 
 }
+
+#ifdef __EMSCRIPTEN__
+s_list_t* threadsafe_dequeue_item(s_list_t** queue, pthread_mutex_t *queue_lock);
+void web_texture_step(void){
+	ttglobal tg = gglobal();
+	ppLoadTextures p = (ppLoadTextures)tg->LoadTextures.prv;
+	s_list_t *item;
+	tg->threads.TextureThreadRunning = TRUE;
+	item = threadsafe_dequeue_item(&p->texture_request_list, &tg->threads.mutex_texture_list);
+	if (!item) return;
+	if (ml_elem(item) == &tex_command_exit || tg->threads.flushing) {
+		FREE_IF_NZ(item);
+		return;
+	}
+	p->TextureParsing = TRUE;
+	texture_process_list_item(item);
+	p->TextureParsing = FALSE;
+}
+#endif

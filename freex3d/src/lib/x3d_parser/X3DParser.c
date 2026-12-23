@@ -2317,7 +2317,7 @@ static void XMLCALL X3DstartElement(void *ud, const xmlChar *iname, const xmlCha
 	*/
 	struct X3D_Proto* isProto = availableBroto(ud, name);
 	if(isProto){
-		startProto_B(ud, name, isProto, myAtts);
+		startProto_B(ud, name, isProto, (const xmlChar **)myAtts);
 		return;
 	}
 

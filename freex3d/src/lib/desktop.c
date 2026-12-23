@@ -301,7 +301,11 @@ void downloadAsync (s_list_t *item) {
 	if(!thread) thread = malloc(sizeof(pthread_t));
 	//pthread_create ((pthread_t*)res->_loadThread, NULL,&thread_download_async, (void *)item);
 	fwl_resitem_setDownloadThread(res,thread);
+#ifdef __EMSCRIPTEN__
+	thread_download_async((void *)item); /* no threads in this build: run inline */
+#else
 	pthread_create (thread, NULL,&thread_download_async, (void *)item);
+#endif
 }
 
 
@@ -394,6 +398,9 @@ void _displayThread(void *globalcontext)
 	fwl_setCurrentHandle(globalcontext, __FILE__, __LINE__);
 	ENTER_THREAD("display");
 	platform_initialize_input_devices();
+#ifdef __EMSCRIPTEN__
+	return;
+#endif
 	do{
 		platform_poll_input_devices(); //game controllers can send events down fwl_ mousee event quueue.
 		frontend_dequeue_get_enqueue(globalcontext); //this is non-blocking (returns immediately) if queue empty
@@ -478,3 +485,12 @@ void fwl_startFreeWRL(const char *url)
 		_displayThread(tg);
 	//}
 }
+
+#ifdef __EMSCRIPTEN__
+void web_display_step(void){
+	ttglobal tg = gglobal();
+	platform_poll_input_devices();
+	frontend_dequeue_get_enqueue(tg);
+	{ int more = fwl_draw(); static int n; if ((n++ % 120) == 0) fprintf(stderr, "FRAME %d draw=%d display_init=%d\n", n, more, (int)IS_DISPLAY_INITIALIZED); }
+}
+#endif

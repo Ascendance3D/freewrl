@@ -31,7 +31,15 @@
 #include <display.h>
 #include <internal.h>
 
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
+
 #include <libFreeWRL.h>
+
+#ifdef __EMSCRIPTEN__
+#include <GLES3/gl3.h>
+#endif
 
 #include "../vrml_parser/Structs.h"
 #include "../main/headers.h"
@@ -1593,8 +1601,9 @@ void render_node(struct X3D_Node *node) {
 			if (getSAI_X3DNodeType(node->_nodeType) == X3DGeometryNode && peek_shape() == NULL)
 				wrap_Shape(node); // printf("geom node\n");
 			//void wrap_Shape(struct X3D_Node* node)
-			else
+			else {
 				virt->rend(node);
+			}
 			profile_end("rend");
 			PRINT_GL_ERROR_IF_ANY("render_geom"); PRINT_NODE(node,virt);
 	}
@@ -1629,17 +1638,9 @@ void render_node(struct X3D_Node *node) {
 	*/
 
 	/* start recursive section */
-    if(virt->children) { 
-		DEBUG_RENDER("rs 8 - has valid child node pointer\n");
-		//if(! (renderstate()->render_vp == VF_Viewpoint && render_foundLayerViewpoint())){ //on vp pass, just find first DEF/USE of bound viewpoint
-			//printf("children ");
-			virt->children(node);
-		//}
-		//}else{
-		//	printf("skipping ");
-		//}
-		PRINT_GL_ERROR_IF_ANY("children"); PRINT_NODE(node,virt);
-    }
+	if (virt->children) {
+	    virt->children(node);
+	}
 	/* end recursive section */
 
 	if(renderstate()->render_other && virt->other)
@@ -2046,7 +2047,11 @@ void compileNode (void (*nodefn)(void *, void *, void *, void *, void *, void *)
 	POSSIBLE_PROTO_EXPANSION(void *, Inormal,normal)
 	POSSIBLE_PROTO_EXPANSION(void *, ItexCoord,texCoord)
 
-	nodefn(node, coord, fogCoord, color, normal, texCoord);
+	void compile_polyrep();
+	if ((void *)nodefn == (void *)compile_polyrep)
+		nodefn(node, coord, fogCoord, color, normal, texCoord);
+	else
+		((void (*)(void *))nodefn)(node);
 }
 
 void do_NurbsPositionInterpolator (void *node);

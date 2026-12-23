@@ -31,6 +31,10 @@
 #include <display.h>
 #include <internal.h>
 
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
+
 #include <libFreeWRL.h>
 
 
@@ -313,7 +317,9 @@ void deleteMallocedFieldValue(int type,union anyVrml *fieldPtr)
 			fieldPtr->mfstring.n = 0;
 		} else if(isMF) { 
 			//if(type == FIELDTYPE_SFImage){
-			FREE_IF_NZ(fieldPtr->mfnode.p);
+			if (fieldPtr->mfnode.n != 0) {
+				FREE_IF_NZ(fieldPtr->mfnode.p);
+			}
 			fieldPtr->mfnode.n = 0;
 		}
 	}
