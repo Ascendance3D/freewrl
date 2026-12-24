@@ -1698,31 +1698,12 @@ void child_Shape (struct X3D_Shape *node) {
 		//PRINT_GL_ERROR_IF_ANY("BEFORE render node");
 		push_shape(node);
 		render_node(tmpNG);
-		//PRINT_GL_ERROR_IF_ANY("AFTER render node");
-	// ADDITIONS START HERE
-        int shape_is_visible = peek_group_visible();
-        if (shape_is_visible) {
-            PRINT_GL_ERROR_IF_ANY("child_shape before reallyDrawOnce");
-            reallyDrawOnce();
-		//printf("%s",stringNodeType(tmpNG->_nodeType));
-		//solid TRUE/FALSE on geom controls if backface culling
-		// if(peek_group_visible()){  //v4 X3DGroupingNode .visible 
-			// PRINT_GL_ERROR_IF_ANY("child_shape before reallyDrawOnce");
-			//reallyDraw();
-			// reallyDrawOnce();
-			//PRINT_GL_ERROR_IF_ANY("child_shape after reallyDrawOnce");
-			static int err_count = 0;
-			if (err_count < 10) {
-				//just 10 reports, then end user gets the idea
-				GLenum _global_gl_err = glGetError();
-				while (_global_gl_err != GL_NONE && err_count < 10) {
-					PRINT_GL_ERROR(_global_gl_err);
-					printf(" here: %s (%s:%d)\n", "child_shape after reallyDrawOnce", "Component_Shape", __LINE__);
-					_global_gl_err = glGetError();
-					err_count++;
-				}
-			}
-
+		// ADDITIONS START HERE
+		int shape_is_visible = peek_group_visible();
+		if (shape_is_visible) {
+		    PRINT_GL_ERROR_IF_ANY("child_shape before reallyDrawOnce");
+		    reallyDrawOnce();
+		    PRINT_GL_ERROR_IF_ANY("child_shape after reallyDrawOnce");
 		}
 		pop_shape();
 		clearDraw(); //other shaders like cursorDraw, extent6f_draw need this stack cleared
