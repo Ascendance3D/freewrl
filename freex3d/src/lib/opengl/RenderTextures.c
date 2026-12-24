@@ -183,8 +183,7 @@ GLuint getCheckerboardTextureCube() {
 	compile_checkerboard_textureCube();
 	return checkerboard_textureCube;
 }
-#ifdef __EMSCRIPTEN__
-/* WebGL rejects a draw when samplers of different types share a texture unit.
+/* GL (WebGL and desktop) rejects a draw when samplers of different types share a texture unit.
    Give each sampler type its own spare unit, from the top down. */
 static void web_park_samplers(void){
 	GLint program = 0, count = 0, maxunits = 16;
@@ -219,7 +218,6 @@ static void web_park_samplers(void){
 		}
 	}
 }
-#endif
 
 void clear_textureUnit_used(){
 	//call this in child_shape just before you start sending data / textures to the shader program
@@ -239,8 +237,8 @@ void clear_textureUnit_used(){
 #ifdef __EMSCRIPTEN__
 	/* drop arrays left enabled by the last batch (Emscripten FULL_ES2 asserts on stale client arrays) */
 	for(int i=0;i<16;i++) glDisableVertexAttribArray(i);
-	web_park_samplers();
 #endif
+	web_park_samplers();
 }
 int next_textureUnit(){
 	ppRenderTextures p;
