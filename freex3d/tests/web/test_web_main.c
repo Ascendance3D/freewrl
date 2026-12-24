@@ -65,7 +65,7 @@ int main(void) {
     key(EMSCRIPTEN_EVENT_KEYDOWN, "");      check("empty key ignored",   "");
     render_frame(); check("frame order", "parse;texture;display;");
     web_main_entry(0, NULL);
-    check("startup order", "gl2;current;instance;init 1024x768 fs=0;dim 1024x768;start /freewrlflowers.x3d;loop;");
+    check("startup order", "gl2;current;instance;init 1024x768 fs=0;dim 1024x768;start /test.x3d;loop;");
     loop_fn(); check("main loop runs a frame", "parse;texture;display;");
 
     /* Known bug: on mousemove the browser reports button=0 whatever is held,

@@ -26,7 +26,7 @@ with sync_playwright() as p:
     page.on("console", lambda m: log.append(m.text))
     page.on("pageerror", lambda e: errors.append(str(e)))
     try:
-        page.goto(f"http://127.0.0.1:{server.server_port}/freewrl.html", timeout=30000)
+        page.goto(f"http://127.0.0.1:{server.server_port}/flowers.html", timeout=30000)
     
         page.wait_for_timeout(120000)        # Retrieve the auto-generated file path if needed
         video_path = page.video.path()
