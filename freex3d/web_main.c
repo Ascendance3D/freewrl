@@ -85,8 +85,8 @@ int main(int argc, char **argv) {
     emscripten_set_keyup_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW, NULL, 1, on_key);
 
     fwl_startFreeWRL("/test.x3d");
-    // fwl_startFreeWRL("/freewrlflowers.x3d");
-    // fwl_startFreeWRL("/freewrlflowers2.x3d");
+    fwl_startFreeWRL("/freewrlflowers.x3d");
+    fwl_startFreeWRL("/freewrlflowers2.x3d");
 
     emscripten_set_main_loop(render_frame, 0, 1);
     return 0;

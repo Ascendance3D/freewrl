@@ -72,7 +72,7 @@ var ENVIRONMENT_IS_SHELL = !ENVIRONMENT_IS_WEB && !ENVIRONMENT_IS_NODE && !ENVIR
 
 // --pre-jses are emitted after the Module integration code, so that they can
 // refer to Module (if they choose; they can also define Module)
-// include: /tmp/tmpeizr81__.js
+// include: /tmp/tmpwqj2wbfe.js
 if (!Module["expectedDataFileDownloads"]) Module["expectedDataFileDownloads"] = 0;
 
 Module["expectedDataFileDownloads"]++;
@@ -188,61 +188,61 @@ Module["expectedDataFileDownloads"]++;
     "files": [ {
       "filename": "/freewrl.fs",
       "start": 0,
-      "end": 1975
+      "end": 1973
     }, {
       "filename": "/freewrl_flowers_chromatic.vs",
-      "start": 1975,
-      "end": 4328
+      "start": 1973,
+      "end": 4324
     }, {
       "filename": "/freewrlflowers2.x3d",
-      "start": 4328,
-      "end": 12981
+      "start": 4324,
+      "end": 11268
     }, {
       "filename": "/stpeters_back.png",
-      "start": 12981,
-      "end": 110023
+      "start": 11268,
+      "end": 108310
     }, {
       "filename": "/stpeters_bottom.png",
-      "start": 110023,
-      "end": 193112
+      "start": 108310,
+      "end": 191399
     }, {
       "filename": "/stpeters_front.png",
-      "start": 193112,
-      "end": 293400
+      "start": 191399,
+      "end": 291687
     }, {
       "filename": "/stpeters_left.png",
-      "start": 293400,
-      "end": 387190
+      "start": 291687,
+      "end": 385477
     }, {
       "filename": "/stpeters_right.png",
-      "start": 387190,
-      "end": 481447
+      "start": 385477,
+      "end": 479734
     }, {
       "filename": "/stpeters_top.png",
-      "start": 481447,
-      "end": 592059
+      "start": 479734,
+      "end": 590346
     } ],
-    "remote_package_size": 592059
+    "remote_package_size": 590346
   });
 }))();
 
-// end include: /tmp/tmpeizr81__.js
-// include: /tmp/tmpy6umusf6.js
+// end include: /tmp/tmpwqj2wbfe.js
+// include: /tmp/tmp3zg3514l.js
 // All the pre-js content up to here must remain later on, we need to run
 // it.
 if ((typeof ENVIRONMENT_IS_WASM_WORKER !== "undefined" && ENVIRONMENT_IS_WASM_WORKER) || (typeof ENVIRONMENT_IS_PTHREAD !== "undefined" && ENVIRONMENT_IS_PTHREAD) || (typeof ENVIRONMENT_IS_AUDIO_WORKLET !== "undefined" && ENVIRONMENT_IS_AUDIO_WORKLET)) Module["preRun"] = [];
 
 var necessaryPreJSTasks = Module["preRun"].slice();
 
-// end include: /tmp/tmpy6umusf6.js
-// include: /tmp/tmpixwfkm7n.js
+// end include: /tmp/tmp3zg3514l.js
+// include: /tmp/tmps8b3x5jt.js
 if (!Module["preRun"]) throw "Module.preRun should exist because file support used it; did a pre-js delete it?";
 
 necessaryPreJSTasks.forEach(task => {
   if (!Module["preRun"].includes(task)) throw "All preRun tasks that exist before user pre-js code should remain after; did you replace Module or modify Module.preRun?";
 });
 
-// end include: /tmp/tmpixwfkm7n.js
+// end include: /tmp/tmps8b3x5jt.js
 var programArgs = [];
 
 var thisProgram = "./this.program";

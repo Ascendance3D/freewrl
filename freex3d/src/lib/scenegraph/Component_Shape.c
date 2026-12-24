@@ -364,7 +364,7 @@ void compile_Material (struct X3D_Material *node) {
 	node->ambientIntensity = fclamp(node->ambientIntensity,0.0f,1.0f);
 	node->shininess = fclamp(node->shininess,0.0f,1.0f);
 	node->occlusionStrength = fclamp(node->occlusionStrength, 0.0f, 1.0f);
-	node->normalScale = fclamp(node->normalScale, 1.0f, 1.e9f); //one to infinity
+	node->normalScale = fclamp(node->normalScale, 0.0f, 1.e9f); // X3D 4.0 permits zero and sub-unit normal-map strength
 	node->transparency = fclamp(node->transparency,0.0f,1.0f);
 	fvecclamp3f(node->diffuseColor.c,0.0f,1.0f);
 	fvecclamp3f(node->emissiveColor.c,0.0f,1.0f);
@@ -1918,7 +1918,7 @@ void compile_UnlitMaterial (struct X3D_UnlitMaterial *node) {
 	/* verify that the numbers are within range */
 	node->transparency = fclamp(node->transparency,0.0f,1.0f);
 	fvecclamp3f(node->emissiveColor.c,0.0f,1.0f);
-	node->normalScale = fclamp(node->normalScale, 1.0f, 1.e9f); //1 to infinity
+	node->normalScale = fclamp(node->normalScale, 0.0f, 1.e9f); // X3D 4.0 permits zero and sub-unit normal-map strength
 	if(!node->_material){
 		node->_material = malloc(sizeof(struct fw_MaterialParameters));
 		register_node_gc(node,node->_material);
@@ -2048,7 +2048,7 @@ void compile_PhysicalMaterial (struct X3D_PhysicalMaterial *node) {
 	node->metallic = fclamp(node->metallic,0.0f,1.0f);
 	node->transparency = fclamp(node->transparency,0.0f,1.0f);
 	node->occlusionStrength = fclamp(node->occlusionStrength, 0.0f, 1.0f);
-	node->normalScale = fclamp(node->normalScale, 1.0f, 1.e9f); //one to infinity
+	node->normalScale = fclamp(node->normalScale, 0.0f, 1.e9f); // X3D 4.0 permits zero and sub-unit normal-map strength
 	fvecclamp3f(node->baseColor.c,0.0f,1.0f);
 	fvecclamp3f(node->emissiveColor.c,0.0f,1.0f);
 
