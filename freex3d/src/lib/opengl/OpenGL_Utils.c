@@ -60,6 +60,7 @@ along with FreeWRL/FreeX3D.  If not, see <http://www.gnu.org/licenses/>.
 #include "LoadTextures.h"
 #include "OpenGL_Utils.h"
 #include "Textures.h"
+#include "MaterialSamplers.h"
 #include "../scenegraph/RenderFuncs.h"
 #include "../scenegraph/Component_Shape.h"
 #include <float.h>
@@ -6967,75 +6968,40 @@ void sendClipplanesToShader(s_shader_capabilities_t *me){
 	GLUNIFORM1I(me->nclipplanes,nsend);
 }
 
-// ubershader has uniform sampler2D textureUnit[16] array
-// this array of samplers is shared between 3 uses:
-// 1) appearance.texture, 2) (front&back) material.xxxTextures and 3) PTM projective texture mapping
-// - all of these .texture can be multitextures requiring their own sampler for each sub-texture
-// To efficiently pack textures into the shader textureUnit[] array, while not conflicting between the 3 uses,
-// we keep track of which units are claimed already on a given rendering pass on child_Shape
-// child_Shape order: material(s).textures get the first crack, then PTM.texture, then appearance.texture
+// Keep the renderer's OpenGL texture-unit assignments separate from the
+// compact indices used by the shader sampler arrays. These maps are reset
+// once per Shape by clear_material_samplers().
+static fw_material_sampler_maps materialSamplerMaps;
 
-static int nunit2D = 0;
-static int nunitCube = 0;
-static int unit2D[32];
-static int unitCube[8];
-void clear_material_samplers();
-int share_or_next_material_sampler_index_2D(GLint texture);
-GLint tunit2D(int index);
-//int sampler_units_used(){
-//	return nunit;
-//}
-void clear_material_samplers(){
-	//called early in child_shape, before the 3 uses start claiming textureUnits
-	nunit2D = 0;
-	nunitCube = 0;
-	for (int i = 0; i < 8; i++) {
-		unit2D[i] = i; //this shouldn't be needed, just done for a debugging test
-		unitCube[i] = i; //.. to find out where the textures went
-	}
+void clear_material_samplers(void)
+{
+	fw_material_sampler_maps_reset(&materialSamplerMaps);
 }
-int share_or_next_material_sampler_index_2D(GLint texture){
-	// returns index into shader sampler2D texterUnit[index]
-	int kunit, index;
-	kunit = bind_or_share_next_textureUnit(GL_TEXTURE_2D, texture);
-	index = -1;
-	for(int i=0;i<nunit2D;i++){
-		if(unit2D[i] == kunit){
-			index = i;
-		}
-	}
-	if(index == -1){
-		unit2D[nunit2D] = kunit;
-		index = nunit2D;
-		nunit2D++;
-	}
-	//glUniform1i(me->TextureUnit[i],unit[kunit]);
-	return index;
+
+int share_or_next_material_sampler_index_2D(GLint texture)
+{
+	GLint textureUnit = bind_or_share_next_textureUnit(GL_TEXTURE_2D, texture);
+	return fw_material_sampler_map_index(&materialSamplerMaps.texture2d,
+		FW_MATERIAL_SAMPLER_2D_CAPACITY, textureUnit);
 }
-GLint tunit2D(int index){
-	// returns i as in GL_TEXTUREi for given textureUnit[index]
-	return unit2D[index];
+
+GLint tunit2D(int index)
+{
+	return fw_material_sampler_map_unit(&materialSamplerMaps.texture2d,
+		FW_MATERIAL_SAMPLER_2D_CAPACITY, index);
 }
-int share_or_next_material_sampler_index_Cube(GLint texture) {
-	// returns i as in GL_TEXTUREi - next available texture unit (or re-use one that has the same opengl texture name)
-	int kunit, index;
-	kunit = bind_or_share_next_textureUnit(GL_TEXTURE_CUBE_MAP, texture);
-	index = -1;
-	for (int i = 0; i < nunitCube; i++) {
-		if (unitCube[i] == kunit) {
-			index = i;
-		}
-	}
-	if (index == -1) {
-		unitCube[nunitCube] = kunit;
-		index = nunitCube;
-		nunitCube++;
-	}
-	//glUniform1i(me->TextureUnit[i],unit[kunit]);
-	return index;
+
+int share_or_next_material_sampler_index_Cube(GLint texture)
+{
+	GLint textureUnit = bind_or_share_next_textureUnit(GL_TEXTURE_CUBE_MAP, texture);
+	return fw_material_sampler_map_index(&materialSamplerMaps.cube,
+		FW_MATERIAL_SAMPLER_CUBE_CAPACITY, textureUnit);
 }
-GLint tunitCube(int index) {
-	return unitCube[index];
+
+GLint tunitCube(int index)
+{
+	return fw_material_sampler_map_unit(&materialSamplerMaps.cube,
+		FW_MATERIAL_SAMPLER_CUBE_CAPACITY, index);
 }
 
 void sendLightInfo2(s_shader_capabilities_t* me);
@@ -7125,6 +7091,17 @@ PRINT_GL_ERROR_IF_ANY("BEGIN sendMaterialsToShader");
 						iunit = tunit2D(kunit);//returns i as in GL_TEXTUREi, to be stored in sampler2D textureUnit[kunit]
 						glUniform1i(me->textureUnit[kunit], iunit);
 					}
+
+/*
+glUniform1i(me->myMaterialTindex[nt], mp->tindex[nt]);
+glUniform1i(me->myMaterialMode[nt], mp->mode[nt]);
+glUniform1i(me->myMaterialSource[nt], mp->source[nt]);
+glUniform1i(me->myMaterialFunc[nt], mp->func[nt]);
+glUniform1i(me->myMaterialSampler[nt], mp->samplr[nt]);
+glUniform1i(me->myMaterialCmap[nt], mp->cmap[iuse]);
+*/
+
+
 					glUniform1i(me->myMaterialTindex[nt], mp->tindex[nt]);
 					glUniform1i(me->myMaterialMode[nt], mp->mode[nt]);
 					glUniform1i(me->myMaterialSource[nt], mp->source[nt]);

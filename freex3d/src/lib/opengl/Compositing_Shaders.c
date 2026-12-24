@@ -1931,7 +1931,7 @@ vec3 getNormal(){ \n\
 		mat3 tbn = mat3(t, b, N); \n\
 		//vec4 nc = texture2D(textureUnit[mat.tindex[mat.tstart[0]]],fw_TexCoord[mat.cindex[normal_image]].xy); \n\
 		vec4 nc = sample_map(normal_image,0,false); \n\
-		vec3 ncn = normalize(vec3(nc.x * 2.0 - 1.0, nc.y * 2.0 - 1.0, nc.z * 2.0 - 1.0)); //RGB decoded from [0,1] to [-1,1] \n\
+		vec3 ncn = vec3(nc.x * 2.0 - 1.0, nc.y * 2.0 - 1.0, nc.z * 2.0 - 1.0); //RGB decoded from [0,1] to [-1,1] \n\
         vec3 ncns = normalize(ncn*vec3(mat.normalScale,mat.normalScale,1.0)); \n\
 		//normal.xyz = normalize((textureSample(normalTexture).rgb * vec3(2,2,2) - vec3(1,1,1)) * vec3(normalScale, normalScale, 1)) \n\
         //vec3 nscaled = normalize(nc.xyz*vec3(2.0,2.0,2.0) - vec3(1.0,1.0,1.0)*vec3(mat.normalScale,mat.normalScale,1.0)); \n\
@@ -1945,7 +1945,7 @@ vec3 getEmissive(){ \n\
 	vec3 E = mat.emissive; \n\
 	int emissive_image = 1; \n\
 	if(mat.type > 0 && mat.tcount[emissive_image] > 0){ \n\
-		vec4 ec = sample_map(emissive_image,0,false); \n\
+		vec4 ec = sample_map(emissive_image,0,mat.type == 3); // PhysicalMaterial emissive textures are sRGB color data \n\
 		E.rgb *= ec.rgb; \n\
 	} \n\
 	return E; \n\
@@ -2239,10 +2239,10 @@ void main(void) \n\
 		vec3 color = vec3(0.0, 0.0, 0.0); \n\
 		vec3 normal = getNormal(); \n\
 		vec3 view = normalize(- castle_vertex_eye.xyz); //hunh?? thought our v_Position was already in Eye space \n\
-		float occy = getOcclusion(); \n\
+		// Occlusion is reserved for indirect/ambient illumination, not direct lights. \n\
 		//color += apply_lights_physical( materialInfo, normal, view ); \n\
 		/* PLUG: add_light_physical (color, castle_vertex_eye.xyz, normal, materialInfo ) */  \n\
-		color *= occy; \n\
+		// Apply getOcclusion() when an ambient/IBL contribution is implemented. \n\
 		fragment_color.rgb = color; \n\
 		#endif //LITE \n\
 		fragment_color.rgb += getEmissive(); \n\
@@ -3501,18 +3501,18 @@ void PLUG_texture_apply (inout vec4 finalFrag, in int iuse ){ \n\
           else if(iasource == MTSRC_SPECULAR) source.a = 1.0; \n\
           else if(iasource == MTSRC_FACTOR) source.a = mt_Color.a; \n\
         } \n\
-        vec4 cur = sample_map(iuse,j,false); \n\
+        vec4 cur = sample_map(iuse,j,mat.type == 3 && iuse == 3); \n\
         finalColCalcB(source,mode,modea,mat.func[k], cur); \n\
         finalFrag = source; \n\
       } \n\
     } \n\
   } else { \n\
     /* ONE TEXTURE */ \n\
-    finalFrag = sample_map(iuse,0,false) * finalFrag; \n\
+    finalFrag = sample_map(iuse,0,mat.type == 3 && iuse == 3) * finalFrag; \n\
   } \n\
   #else //MTEX \n\
     /* ONE TEXTURE */ \n\
-    finalFrag = sample_map(iuse,0,false) * finalFrag; \n\
+    finalFrag = sample_map(iuse,0,mat.type == 3 && iuse == 3) * finalFrag; \n\
   #endif //MTEX \n\
   \n\
 }\n";
@@ -3594,7 +3594,7 @@ float microfacetDistribution(MaterialInfo materialInfo, AngularInfo angularInfo)
 vec3 getPointShade(vec3 pointToLight, MaterialInfo materialInfo, vec3 normal, vec3 view) \n\
 { \n\
 	AngularInfo angularInfo = getAngularInfo(pointToLight, normal, view); \n\
-	if (angularInfo.NdotL > 0.0 || angularInfo.NdotV > 0.0) \n\
+	if (angularInfo.NdotL > 0.0 && angularInfo.NdotV > 0.0) \n\
 	{ \n\
 		// microfacet specular shading model \n\
 		vec3 F = specularReflection(materialInfo, angularInfo); \n\
@@ -3608,7 +3608,7 @@ vec3 getPointShade(vec3 pointToLight, MaterialInfo materialInfo, vec3 normal, ve
 	} \n\
 	return vec3(0.0, 0.0, 0.0); \n\
 } \n\
-void PLUG_add_light_physical (inout vec3 vertexcolor, in vec3 myPosition, in vec3 myNormal, in struct MaterialInfo mat){ \n\
+void PLUG_add_light_physical (inout vec3 vertexcolor, in vec3 myPosition, in vec3 myNormal, in MaterialInfo mat){ \n\
 	//working in eye space: eye is at 0,0,0 looking generally in direction 0,0,-1 \n\
 	//myPosition, myNormal - of surface vertex, in eyespace \n\
 	int i; \n\
@@ -3635,7 +3635,9 @@ void PLUG_add_light_physical (inout vec3 vertexcolor, in vec3 myPosition, in vec
 			if (D > light.lightRadius) on = 0.0; \n\
 			attenuation = 1.0/max(1.0,(light.Attenuations.x + (light.Attenuations.y * D) + (light.Attenuations.z *D*D))); \n\
 		} \n\
-		vec3 shade = getPointShade(-VP, mat, -N, -E); \n\
+		/* VP and L are surface-to-light vectors; BRDF inputs use outward N and surface-to-eye E. */ \n\
+		vec3 pointToLight = myLightType < 2 ? VP : L; \n\
+		vec3 shade = getPointShade(pointToLight, mat, N, E); \n\
 		if (myLightType==1) { \n\
 			// SpotLight  \n\
 			spot = 0.0; \n\
