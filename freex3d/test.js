@@ -72,7 +72,7 @@ var ENVIRONMENT_IS_SHELL = !ENVIRONMENT_IS_WEB && !ENVIRONMENT_IS_NODE && !ENVIR
 
 // --pre-jses are emitted after the Module integration code, so that they can
 // refer to Module (if they choose; they can also define Module)
-// include: /tmp/tmp5aomtkbx.js
+// include: /tmp/tmpikbq5oot.js
 if (!Module["expectedDataFileDownloads"]) Module["expectedDataFileDownloads"] = 0;
 
 Module["expectedDataFileDownloads"]++;
@@ -194,23 +194,23 @@ Module["expectedDataFileDownloads"]++;
   });
 }))();
 
-// end include: /tmp/tmp5aomtkbx.js
-// include: /tmp/tmp3x9zztsk.js
+// end include: /tmp/tmpikbq5oot.js
+// include: /tmp/tmpih34r1nm.js
 // All the pre-js content up to here must remain later on, we need to run
 // it.
 if ((typeof ENVIRONMENT_IS_WASM_WORKER !== "undefined" && ENVIRONMENT_IS_WASM_WORKER) || (typeof ENVIRONMENT_IS_PTHREAD !== "undefined" && ENVIRONMENT_IS_PTHREAD) || (typeof ENVIRONMENT_IS_AUDIO_WORKLET !== "undefined" && ENVIRONMENT_IS_AUDIO_WORKLET)) Module["preRun"] = [];
 
 var necessaryPreJSTasks = Module["preRun"].slice();
 
-// end include: /tmp/tmp3x9zztsk.js
-// include: /tmp/tmp95ge_rlc.js
+// end include: /tmp/tmpih34r1nm.js
+// include: /tmp/tmp3g5rt19b.js
 if (!Module["preRun"]) throw "Module.preRun should exist because file support used it; did a pre-js delete it?";
 
 necessaryPreJSTasks.forEach(task => {
   if (!Module["preRun"].includes(task)) throw "All preRun tasks that exist before user pre-js code should remain after; did you replace Module or modify Module.preRun?";
 });
 
-// end include: /tmp/tmp95ge_rlc.js
+// end include: /tmp/tmp3g5rt19b.js
 var programArgs = [];
 
 var thisProgram = "./this.program";
@@ -1026,7 +1026,7 @@ var UTF8ToString_cache = {};
   assert(typeof ptr === "number", `UTF8ToString expects a number (got ${typeof ptr})`);
   // Only cache full string reads (when maxBytesToRead is omitted).
   // We use `== null` here since its shorter than `=== undefined`
-  var useCache = maxBytesToRead == null && ptr >= 1024 && ptr < 624860;
+  var useCache = maxBytesToRead == null && ptr >= 1024 && ptr < 625356;
   if (useCache) {
     var rtn = UTF8ToString_cache[ptr];
     if (rtn != null) {

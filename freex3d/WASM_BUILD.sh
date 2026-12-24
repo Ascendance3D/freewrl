@@ -3,7 +3,7 @@ export WASM_BUILD="true"
 export BUILD_EMSDK="false"
 # for wasm_x11_stubs.h
 export FREEX3D_HOME=`pwd`
-export FLOWER_DIR="$HOME/flower"
+export FLOWER_DIR="."
 cd ~/emsdk
 source emsdk_env.sh 
 
@@ -29,28 +29,27 @@ function linkapps() {
 	--preload-file "test.x3d@/test.x3d" && google-chrome --user-data-dir=/tmp/fwdbg --enable-logging=stderr --v=0 http://127.0.0.1:8000/test.html &
 
 	emcc -O2 -g2 -sASSERTIONS=2 -sSAFE_HEAP=1 web_main.c wasm_link_stubs.c  src/lib/.libs/libFreeWRL.a   src/libtess/libtess.a   -Isrc/lib   -L$HOME/wasm-sysroot/lib -lxml2   -sUSE_ZLIB=1 -sUSE_FREETYPE=1 -sUSE_LIBPNG=1 -sUSE_LIBJPEG=1   -sFULL_ES2=1 -sMAX_WEBGL_VERSION=2   -sALLOW_MEMORY_GROWTH=1   -sASYNCIFY --profiling-funcs --emit-symbol-map   -Wl,--error-limit=0 -o flowers.html \
-	--preload-file "$FLOWER_DIR/freewrlflowers.x3d@/freewrlflowers.x3d" \
-	--preload-file "$FLOWER_DIR/stpeters_back.png@/stpeters_back.png" \
-	--preload-file "$FLOWER_DIR/stpeters_bottom.png@/stpeters_bottom.png" \
-	--preload-file "$FLOWER_DIR/stpeters_front.png@/stpeters_front.png" \
-	--preload-file "$FLOWER_DIR/stpeters_left.png@/stpeters_left.png" \
-	--preload-file "$FLOWER_DIR/stpeters_right.png@/stpeters_right.png" \
-	--preload-file "$FLOWER_DIR/stpeters_top.png@/stpeters_top.png" \
-	--preload-file "$FLOWER_DIR/freewrl_flowers_chromatic.vs@/freewrl_flowers_chromatic.vs" \
-	--preload-file "$FLOWER_DIR/freewrl.fs@/freewrl.fs" && google-chrome --user-data-dir=/tmp/fwdbg --enable-logging=stderr --v=0 http://127.0.0.1:8000/flowers.html &
+	--preload-file "freewrlflowers.x3d@/freewrlflowers.x3d" \
+	--preload-file "stpeters_back.png@/stpeters_back.png" \
+	--preload-file "stpeters_bottom.png@/stpeters_bottom.png" \
+	--preload-file "stpeters_front.png@/stpeters_front.png" \
+	--preload-file "stpeters_left.png@/stpeters_left.png" \
+	--preload-file "stpeters_right.png@/stpeters_right.png" \
+	--preload-file "stpeters_top.png@/stpeters_top.png" \
+	--preload-file "freewrl_flowers_chromatic.vs@/freewrl_flowers_chromatic.vs" \
+	--preload-file "freewrl.fs@/freewrl.fs" && google-chrome --user-data-dir=/tmp/fwdbg --enable-logging=stderr --v=0 http://127.0.0.1:8000/flowers.html &
 
 	emcc -O2 -g2 -sASSERTIONS=2 -sSAFE_HEAP=1 web_main.c wasm_link_stubs.c  src/lib/.libs/libFreeWRL.a   src/libtess/libtess.a   -Isrc/lib   -L$HOME/wasm-sysroot/lib -lxml2   -sUSE_ZLIB=1 -sUSE_FREETYPE=1 -sUSE_LIBPNG=1 -sUSE_LIBJPEG=1   -sFULL_ES2=1 -sMAX_WEBGL_VERSION=2   -sALLOW_MEMORY_GROWTH=1   -sASYNCIFY --profiling-funcs --emit-symbol-map   -Wl,--error-limit=0 -o flowers2.html \
-	--preload-file "$FLOWER_DIR/freewrlflowers2.x3d@/freewrlflowers2.x3d" \
-	--preload-file "$FLOWER_DIR/stpeters_back.png@/stpeters_back.png" \
-	--preload-file "$FLOWER_DIR/stpeters_bottom.png@/stpeters_bottom.png" \
-	--preload-file "$FLOWER_DIR/stpeters_front.png@/stpeters_front.png" \
-	--preload-file "$FLOWER_DIR/stpeters_left.png@/stpeters_left.png" \
-	--preload-file "$FLOWER_DIR/stpeters_right.png@/stpeters_right.png" \
-	--preload-file "$FLOWER_DIR/stpeters_top.png@/stpeters_top.png" \
-	--preload-file "$FLOWER_DIR/freewrl_flowers_chromatic.vs@/freewrl_flowers_chromatic.vs" \
-	--preload-file "$FLOWER_DIR/freewrl.fs@/freewrl.fs" && google-chrome --user-data-dir=/tmp/fwdbg --enable-logging=stderr --v=0 http://127.0.0.1:8000/flowers2.html &
+	--preload-file "freewrlflowers2.x3d@/freewrlflowers2.x3d" \
+	--preload-file "stpeters_back.png@/stpeters_back.png" \
+	--preload-file "stpeters_bottom.png@/stpeters_bottom.png" \
+	--preload-file "stpeters_front.png@/stpeters_front.png" \
+	--preload-file "stpeters_left.png@/stpeters_left.png" \
+	--preload-file "stpeters_right.png@/stpeters_right.png" \
+	--preload-file "stpeters_top.png@/stpeters_top.png" \
+	--preload-file "freewrl_flowers_chromatic2.vs@/freewrl_flowers_chromatic2.vs" \
+	--preload-file "freewrl.fs@/freewrl.fs" && google-chrome --user-data-dir=/tmp/fwdbg --enable-logging=stderr --v=0 http://127.0.0.1:8000/flowers2.html &
 }
-	sleep 1
 	linkapps
 	python3 -m http.server 8000
 fi

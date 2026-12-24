@@ -196,11 +196,12 @@ struct myArgs {
 
 int strcmproot(char* a, char* b) {
 	char* brackets = strstr(a, "[0]");
-	printf("a=%s b=%s brackets =%s\n", a, b, brackets);
-	if (brackets)
+	if (brackets) {
+		printf("a=%s b=%s brackets =%s\n", a, b, brackets);
 		return strncmp(a, b, brackets - a);
-	else
+	} else {
 		return strcmp(a, b);
+	}
 }
 /* do type checking of shader and field variables when initializing interface */
 static int shader_checkType(struct FieldDecl * myField,

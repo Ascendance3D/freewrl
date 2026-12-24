@@ -7044,7 +7044,12 @@ void load_externProtoDeclare (struct X3D_Proto *node) {
 					resitem_enqueue(ml_new(res));
 				} else if ((res->status == ress_failed) || (res->status == ress_invalid)) {
 					//no hope left
-					printf ("resource failed to load\n");
+					printf ("ExternProtoDeclare '%s': external resource failed to load\n", (char *)(node->__typename ? node->__typename : "(unnamed)"));
+					if (node->__protoDeclares == NULL || vectorSize(node->__protoDeclares) == 0) {
+						printf("ExternProtoDeclare '%s': no PROTO %s found in external library\n",
+							(char *)(node->__typename ? node->__typename : "(unnamed)"),
+							node->__afterPound ? (char *)node->__afterPound : "(first declaration)");
+					}
 					node->__loadstatus = LOAD_STABLE; // a "do-nothing" approach 
 				} else	if (res->status == ress_parsed) {
 					//fetch the particular desired PROTO from the libraryScene, and place in _protoDeclares

@@ -1931,7 +1931,7 @@ vec3 getNormal(){ \n\
 		mat3 tbn = mat3(t, b, N); \n\
 		//vec4 nc = texture2D(textureUnit[mat.tindex[mat.tstart[0]]],fw_TexCoord[mat.cindex[normal_image]].xy); \n\
 		vec4 nc = sample_map(normal_image,0,false); \n\
-		vec3 ncn = normalize(vec3(nc.x * 2.0 - 1.0, nc.y*2.0 -1.0, nc.z)); //-1 to 1, -1 to 1, 0 to 1 \n\
+		vec3 ncn = normalize(vec3(nc.x * 2.0 - 1.0, nc.y * 2.0 - 1.0, nc.z * 2.0 - 1.0)); //RGB decoded from [0,1] to [-1,1] \n\
         vec3 ncns = normalize(ncn*vec3(mat.normalScale,mat.normalScale,1.0)); \n\
 		//normal.xyz = normalize((textureSample(normalTexture).rgb * vec3(2,2,2) - vec3(1,1,1)) * vec3(normalScale, normalScale, 1)) \n\
         //vec3 nscaled = normalize(nc.xyz*vec3(2.0,2.0,2.0) - vec3(1.0,1.0,1.0)*vec3(mat.normalScale,mat.normalScale,1.0)); \n\
@@ -1968,9 +1968,12 @@ float getOcclusion(){ \n\
 	if(mat.type == 2 || mat.type == 3) { \n\
 		int occlusion_image = 2; \n\
 		if(mat.tcount[occlusion_image] > 0) { \n\
-			occ = mat.occlusion; //occlusionStrength  \n\
 			vec4 oc = sample_map(occlusion_image,0,false); \n\
-			occ *= oc.r; //only the red \n\
+			if (mat.type == 3) { \n\
+				occ = mix(1.0, oc.r, mat.occlusion); //PBR occlusionStrength \n\
+			} else { \n\
+				occ = mat.occlusion * oc.r; //preserve legacy Material behavior \n\
+			} \n\
 		} \n\
 	} \n\
 	return occ; \n\

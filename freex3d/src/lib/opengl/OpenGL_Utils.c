@@ -63,6 +63,8 @@ along with FreeWRL/FreeX3D.  If not, see <http://www.gnu.org/licenses/>.
 #include "../scenegraph/RenderFuncs.h"
 #include "../scenegraph/Component_Shape.h"
 #include <float.h>
+#include <stdlib.h>
+#include <time.h>
 
 #include "../x3d_parser/Bindable.h"
 
@@ -146,6 +148,12 @@ typedef struct pOpenGL_Utils{
 #endif
 
 	struct Vector *myShaderTable; /* list of all active shaders requested by input */
+	/* Per-context shader-cache telemetry. */
+	unsigned long shaderCacheHits;
+	unsigned long shaderCacheMisses;
+	unsigned long shaderCompileFailures;
+	double shaderCompileCpuSeconds;
+	double shaderCompileMaxCpuSeconds;
 	int userDefinedShaderCount;	/* if the user actually has a Shader node */
 	char *userDefinedFragmentShader[MAX_USER_DEFINED_SHADERS];
 	char *userDefinedVertexShader[MAX_USER_DEFINED_SHADERS];
@@ -199,6 +207,11 @@ void OpenGL_Utils_init(struct tOpenGL_Utils *t)
 		// create room for some shaders. The order in this table is
 		// the order in which they are first referenced.
 		p->myShaderTable = newVector(struct shaderTableEntry *, 8);
+		p->shaderCacheHits = 0;
+		p->shaderCacheMisses = 0;
+		p->shaderCompileFailures = 0;
+		p->shaderCompileCpuSeconds = 0.0;
+		p->shaderCompileMaxCpuSeconds = 0.0;
 
 		// userDefinedShaders - assume 0, unless the user is a geek.
 		p->userDefinedShaderCount = 0;
@@ -1208,6 +1221,21 @@ static void shaderErrorLog(GLuint myShader, char *which) {
 /****************************************************************************************/
 
 
+/* Set FREEWRL_SHADER_TIMING=1 to log shader-cache activity. */
+static int shaderTimingEnabled(void) {
+	const char *value = getenv("FREEWRL_SHADER_TIMING");
+	return value != NULL && value[0] != '\0' && value[0] != '0';
+}
+
+static void reportShaderCacheStats(ppOpenGL_Utils p, const char *reason) {
+	if (shaderTimingEnabled()) {
+		ConsoleMessage("shader-cache %s: hits=%lu misses=%lu failures=%lu compile-cpu=%.3fs max=%.3fs",
+			reason, p->shaderCacheHits, p->shaderCacheMisses,
+			p->shaderCompileFailures, p->shaderCompileCpuSeconds,
+			p->shaderCompileMaxCpuSeconds);
+	}
+}
+
 /* find a shader that matches the capabilities requested. If no match, recreate it */
 s_shader_capabilities_t *getMyShaders(shaderflagsstruct rq_cap0) { //unsigned int rq_cap0) {
 
@@ -1232,16 +1260,23 @@ s_shader_capabilities_t *getMyShaders(shaderflagsstruct rq_cap0) { //unsigned in
 		struct shaderTableEntry *me = vector_get(struct shaderTableEntry *,myShaderTable, i);
 		if(rq_cap0.volume){
 			if(me->whichOne.volume == rq_cap0.volume && me->whichOne.effects == rq_cap0.effects){
+				p->shaderCacheHits++;
 				return me->myCapabilities;
 			}
 		} else if (rq_cap0.depth) { //DESIRE(whichOne.base,PARTICLE_SHADER)
-			if (me->whichOne.depth == rq_cap0.depth)
+			if (me->whichOne.depth == rq_cap0.depth) {
+				p->shaderCacheHits++;
 				return me->myCapabilities;
+			}
 		} else if (rq_cap0.debug) {
-			if (me->whichOne.debug == rq_cap0.debug) return me->myCapabilities;
+			if (me->whichOne.debug == rq_cap0.debug) {
+				p->shaderCacheHits++;
+				return me->myCapabilities;
+			}
 		}else {
 			if (me->whichOne.base == rq_cap0.base && me->whichOne.effects == rq_cap0.effects && me->whichOne.usershaders == rq_cap0.usershaders) {
 				//printf("getMyShaders chosen shader caps base %d effects %d user %d\n",me->whichOne.base,me->whichOne.effects,me->whichOne.usershaders);
+				p->shaderCacheHits++;
 				return me->myCapabilities;
 			}
 		}
@@ -1321,6 +1356,7 @@ s_shader_capabilities_t *getMyShaders(shaderflagsstruct rq_cap0) { //unsigned in
 #endif // #ifdef GL_ES_VERSION_2_0 specific debugging
 #endif //VERBOSE
 
+	p->shaderCacheMisses++;
 	ste = MALLOC(struct shaderTableEntry *, sizeof (struct shaderTableEntry));
 
 	ste->whichOne = rq_cap;
@@ -2658,6 +2694,8 @@ static void makeAndCompileShader(struct shaderTableEntry *me) {
 	const GLchar  *fragmentSource[fragmentEndMarker];
 	vertexShaderResources_t x1;
 	fragmentShaderResources_t x2;
+	clock_t compileStart = clock();
+	double compileSeconds;
 
 #ifdef VERBOSE
 	ConsoleMessage ("makeAndCompileShader called");
@@ -2722,6 +2760,22 @@ static void makeAndCompileShader(struct shaderTableEntry *me) {
 	}
 	(*myShader).compiledOK = (success == GL_TRUE);
 	getShaderCommonInterfaces(myShader);
+	compileSeconds = (double)(clock() - compileStart) / (double)CLOCKS_PER_SEC;
+	{
+		ppOpenGL_Utils p = gglobal()->OpenGL_Utils.prv;
+		p->shaderCompileCpuSeconds += compileSeconds;
+		if (compileSeconds > p->shaderCompileMaxCpuSeconds)
+			p->shaderCompileMaxCpuSeconds = compileSeconds;
+		if (!(*myShader).compiledOK)
+			p->shaderCompileFailures++;
+		if (shaderTimingEnabled()) {
+			ConsoleMessage("shader-compile base=%llu effects=%d user=%d volume=%d depth=%d debug=%d result=%s cpu=%.3fs",
+				(unsigned long long)me->whichOne.base, me->whichOne.effects,
+				me->whichOne.usershaders, me->whichOne.volume,
+				me->whichOne.depth, me->whichOne.debug,
+				(*myShader).compiledOK ? "ok" : "FAILED", compileSeconds);
+		}
+	}
 }
 static void getShaderCommonInterfaces (s_shader_capabilities_t *me) {
 	ttglobal tg = gglobal();
@@ -3699,6 +3753,7 @@ void clear_shader_table()
 
 	if (p->myShaderTable != NULL) {
 		int i;
+		reportShaderCacheStats(p, "context-reset");
 
 		for (i=0; i<vectorSize(p->myShaderTable); i++) {
 			struct shaderTableEntry *me = vector_get(struct shaderTableEntry *,p->myShaderTable, i);
@@ -3706,6 +3761,11 @@ void clear_shader_table()
 		}
 		deleteVector (struct shaderTableEntry *,p->myShaderTable);
 		p->myShaderTable = newVector(struct shaderTableEntry *, 8);
+		p->shaderCacheHits = 0;
+		p->shaderCacheMisses = 0;
+		p->shaderCompileFailures = 0;
+		p->shaderCompileCpuSeconds = 0.0;
+		p->shaderCompileMaxCpuSeconds = 0.0;
 
 	}
 }
