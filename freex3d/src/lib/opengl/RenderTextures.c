@@ -556,7 +556,7 @@ int find_in_char_list(char *name, char** list, int n) {
 	int iret = -1;
 	if(list && n && name)
 		for(int i=0;i<n;i++)
-			if (strcmp(name, list[i]) == 0) {
+			if (list[i] && strcmp(name, list[i]) == 0) {
 				iret = i;
 				break;
 			}

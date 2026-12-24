@@ -144,7 +144,7 @@ void  update_renderFlagB (struct X3D_Node *p, int flag, int li) {
 		struct X3D_Node *me = vector_get(struct X3D_Node *,p->_parentVector, i);
 
 		// JAS printf ("update_renderFlagB, reference count for parent %p is %d\n",me,me->referenceCount);
-	if (me->referenceCount > 0) {
+	if (me != NULL && me->referenceCount > 0) {
 
 		// JAS printf ("update_renderFlagB, line %d node type %p %s\n",__LINE__,me,stringNodeType(me->_nodeType));
 
@@ -233,7 +233,7 @@ int  update_renderFlagC(struct X3D_Node* p, int flag, int setaction) {
 		struct X3D_Node* me = vector_get(struct X3D_Node*, p->_parentVector, i);
 
 		// JAS printf ("update_renderFlagB, reference count for parent %p is %d\n",me,me->referenceCount);
-		if (me->referenceCount > 0) {
+		if (me != NULL && me->referenceCount > 0) {
 
 			// JAS printf ("update_renderFlagB, line %d node type %p %s\n",__LINE__,me,stringNodeType(me->_nodeType));
 

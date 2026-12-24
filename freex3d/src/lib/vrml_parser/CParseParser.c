@@ -1199,7 +1199,7 @@ void handleImport_B (struct X3D_Node *nodeptr, char *nodeName,char *nodeImport, 
 		as - our execution context/scene's DEF name / alias - can be null in which case use nodeImport
 	*/
 	struct X3D_Proto *context = hasContext(nodeptr);
-	if(context){
+	if(context && nodeName && nodeImport){
 		struct IMEXPORT *mxport = MALLOCV(sizeof(struct IMEXPORT));
 		if(!context->__IMPORTS) context->__IMPORTS = newVector(struct IMEXPORT *,4);
 		mxport->mxname = STRDUP(nodeImport);
@@ -5340,6 +5340,7 @@ void registerParentIfManagedField(int type, int mode, BOOL isPublic, union anyVr
 					if( !sfn->_parentVector)
 						sfn->_parentVector = newVector(struct X3D_Node*,2);
 					vector_pushBack(struct X3D_Node*, sfn->_parentVector, parent);
+					sfn->referenceCount++; /* balances the -- in cleanFieldIfManaged */
 				}
 			}
 		}

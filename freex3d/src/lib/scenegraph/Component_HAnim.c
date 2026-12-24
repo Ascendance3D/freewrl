@@ -405,6 +405,7 @@ void pop_humanoid(){
 }
 struct X3D_HAnimHumanoid * peek_humanoid(){
 	ppComponent_HAnim p = (ppComponent_HAnim)gglobal()->Component_HAnim.prv;
+	if(!p->humanoid_stack || vectorSize(p->humanoid_stack) < 1) return NULL; /* joint outside any HAnimHumanoid */
 	return stack_top(struct X3D_HAnimHumanoid *, p->humanoid_stack);
 }
 void push_joint_center(float *center) {
@@ -524,7 +525,7 @@ void prep_HAnimJoint (struct X3D_HAnimJoint *node) {
 		//any motion nodes enabled? if so apply current frame transform
 		if(1){
 			struct X3D_HAnimHumanoid *HH = peek_humanoid();
-			if(HH->motions.n){
+			if(HH && HH->motions.n){
 				double modelviewMatrix[16];
 				for (int i = 0; i < HH->motions.n; i++) {
 					//if(HH->motionsEnabled.p[i]){
@@ -841,7 +842,7 @@ void render_HAnimJoint (struct X3D_HAnimJoint * node) {
 
 		//any motion nodes enabled? if so apply current frame transform
 		// .. moved elsewhere to ensure its between center shifts
-		if(0) if(HH->motions.n){
+		if(0) if(HH && HH->motions.n){
 			for(int i=0;i<HH->motions.n;i++){
 				if(HH->motionsEnabled.p[i]){
 					//printmatrix(jointMatrix.mat);

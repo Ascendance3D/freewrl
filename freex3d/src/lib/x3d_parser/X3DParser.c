@@ -903,7 +903,8 @@ static void parseImport_B(void *ud, char **atts) {
 	for (i = 0; atts[i]; i += 2) {
 		printf("import field:%s=%s\n", atts[i], atts[i + 1]);
 		if(!strcmp(atts[i],"inlineDEF")) inlinedef = atts[i+1];
-		if(!strcmp(atts[i],"exportedDEF")) exporteddef = atts[i+1];
+		/* the X3D XML encoding names this importedDEF */
+		if(!strcmp(atts[i],"importedDEF") || !strcmp(atts[i],"exportedDEF")) exporteddef = atts[i+1];
 		if(!strcmp(atts[i],"AS")) as = atts[i+1];
 
 	}
