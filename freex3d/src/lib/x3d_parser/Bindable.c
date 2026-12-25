@@ -1684,7 +1684,9 @@ void render_Background_OLD (struct X3D_Background *node) {
 			((node->topUrl).n>0) ||
 			((node->bottomUrl).n>0)) {
 
+#ifndef __EMSCRIPTEN__ /* not a WebGL capability */
         	glEnable(GL_TEXTURE_2D);
+#endif
 
         	FW_GL_VERTEX_POINTER (3,GL_FLOAT,0,BackgroundVert);
         	FW_GL_NORMAL_POINTER (GL_FLOAT,0,Backnorms);
@@ -1853,7 +1855,7 @@ void render_prepped_Background(struct X3D_Background *node){
 		FW_GL_SCALE_D (bgscale, bgscale, bgscale);
 	}else{
 		//alternately we can replace the perspective transform, or scale the depth range
-		GLclampd znear, zfar;
+		GLclampf znear, zfar;
 		fw_depth_slice_push(.1,100); //SEEMS TO WORK remember to pop
 		didPerspective = TRUE;
 	}
@@ -1887,7 +1889,9 @@ void render_prepped_Background(struct X3D_Background *node){
 			((node->rightUrl).n>0) ||
 			((node->topUrl).n>0) ||
 			((node->bottomUrl).n>0)) {
+#ifndef __EMSCRIPTEN__ /* not a WebGL capability */
         	glEnable(GL_TEXTURE_2D);
+#endif
 
         	FW_GL_VERTEX_POINTER (3,GL_FLOAT,0,BackgroundVert);
         	FW_GL_NORMAL_POINTER (GL_FLOAT,0,Backnorms);
@@ -2106,7 +2110,7 @@ void render_prepped_TextureBackground(struct X3D_TextureBackground *node) {
 	}
 	else {
 		//alternately we can replace the perspective transform, or scale the depth range
-		GLclampd znear, zfar;
+		GLclampf znear, zfar;
 		fw_depth_slice_push(.1, 100); //SEEMS TO WORK remember to pop
 		didPerspective = TRUE;
 	}
@@ -2140,7 +2144,9 @@ void render_prepped_TextureBackground(struct X3D_TextureBackground *node) {
 		(node->topTexture != 0) ||
 		(node->bottomTexture != 0)) {
 
+#ifndef __EMSCRIPTEN__ /* not a WebGL capability */
         glEnable(GL_TEXTURE_2D);
+#endif
 
         FW_GL_VERTEX_POINTER (3,GL_FLOAT,0,BackgroundVert);
         FW_GL_NORMAL_POINTER (GL_FLOAT,0,Backnorms);

@@ -1765,3 +1765,21 @@ void unRegisterBindable (struct X3D_Node *node) {
 
 	}
 }
+
+#ifdef __EMSCRIPTEN__
+void web_parser_step(void){
+	ttglobal tg = gglobal();
+	ppProdCon p = (ppProdCon)tg->ProdCon.prv;
+	s_list_t *item;
+	tg->threads.ResourceThreadRunning = TRUE;
+	item = threadsafe_dequeue_item(&p->resource_list_to_parse, &tg->threads.mutex_resource_list);
+	if (!item) return;
+	if (ml_elem(item) == &res_command_exit || tg->threads.flushing) {
+		FREE_IF_NZ(item);
+		return;
+	}
+	p->inputThreadParsing = TRUE;
+	parser_process_res(item);
+	p->inputThreadParsing = FALSE;
+}
+#endif

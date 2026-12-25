@@ -1,3 +1,20 @@
+#include <config.h>
+#include <system.h>
+#include <display.h>
+#include <internal.h>
+#include <libFreeWRL.h>
+#ifdef WASM_STUBS
+
+void frontendUpdateButtons(void) {}
+void getBareWindowedGLwin(Window *win) { if (win) *win = 0; }
+void openBareMainWindow(int argc, char **argv) { (void)argc; (void)argv; }
+int fv_create_main_window(freewrl_params_t *params) {
+    if (params) {
+        gglobal()->display.display_initialized = 1;
+    }
+    return 1;
+}
+#else
 /*
 
   Create X11 window. Manage events.
@@ -131,3 +148,4 @@ int fv_create_main_window(freewrl_params_t * params) //int argc, char *argv[])
 /* Local Variables: */
 /* c-basic-offset: 8 */
 /* End: */
+#endif

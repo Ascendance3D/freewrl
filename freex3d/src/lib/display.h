@@ -103,7 +103,7 @@ GLEWContext * glewGetContext();
 //JAS #  include <GL/glext.h>
 #include <../libtess/libtess2.h>
 
-# include <GL/glx.h>
+#include <GL/glx.h>
 /* original bits that were here; the above was moved from linux-specific section below 
 	 define GL_GLEXT_PROTOTYPES 1
 	 include <GL/gl.h>
@@ -619,8 +619,9 @@ OLD_IPHONE_AQUA #endif
 # include <X11/Xutil.h>
 # include <X11/keysym.h>
 
-
+#if defined(GLX_H) || defined(__glxext_h_)
 extern GLXContext GLcx;
+#endif
 
 extern XEvent event;
 extern long event_mask;

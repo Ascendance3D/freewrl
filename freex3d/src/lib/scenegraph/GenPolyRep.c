@@ -1396,15 +1396,15 @@ void make_genericfaceset(struct X3D_IndexedFaceSet *node) {
 					} else {
 						/* no normalIndex  - use the coordIndex */
 						if (npv) {
-							iwant = this_coord+tg->Tess.global_IFS_Coords[i];
-							ihavei = min(iwant, norin); // min(iwant, orig_normalIndex->n - 1);
-							if(ihavei < iwant) {
+							iwant = orig_coordIndex->p[this_coord+tg->Tess.global_IFS_Coords[i]];
+							ihavei = max(0, min(iwant, nnormals-1));
+							if(ihavei != iwant) {
 								static int once = 0;
-								if(!once) ConsoleMessage("not enough normal indexes have %d want %d \n",ihavei,iwant);
+								if(!once) ConsoleMessage("not enough normals have %d want %d \n",nnormals,iwant+1);
 								once ++;
 							}
 
-							norindex[vert_ind] = ihavei; // (orig_coordIndex->p[this_coord+tg->Tess.global_IFS_Coords[i]]);
+							norindex[vert_ind] = ihavei;
 							/* printf ("norm3, index %d\n",norindex[vert_ind]); */
 						} else {
 							norindex[vert_ind] = this_face;

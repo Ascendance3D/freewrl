@@ -492,7 +492,11 @@ ttglobal  iglobal_constructor();
 void iglobal_destructor(ttglobal);
 //void set_thread2global(ttglobal fwl, pthread_t any , char *desc);
 void resetGGlobal();
+#ifdef WASM_STUBS
+ttglobal gglobal(void); //gets based on threadID, errors out if no threadID
+#else
 ttglobal gglobal(); //gets based on threadID, errors out if no threadID
+#endif
 //ppcommon gglobal_common(); // lets the front end get the myMenuStatus without hassle. dug9 Mar2014: poll for the values with get_status, get_... in common.c
 ttglobal gglobal0(); //will return null if thread not yet initialized
 //ttglobal gglobalH(void *handle); //use window handle

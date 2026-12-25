@@ -31,6 +31,10 @@
 #include <display.h>
 #include <internal.h>
 
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
+
 #include <libFreeWRL.h>
 
 
@@ -313,7 +317,9 @@ void deleteMallocedFieldValue(int type,union anyVrml *fieldPtr)
 			fieldPtr->mfstring.n = 0;
 		} else if(isMF) { 
 			//if(type == FIELDTYPE_SFImage){
-			FREE_IF_NZ(fieldPtr->mfnode.p);
+			if (fieldPtr->mfnode.n != 0) {
+				FREE_IF_NZ(fieldPtr->mfnode.p);
+			}
 			fieldPtr->mfnode.n = 0;
 		}
 	}
@@ -1193,7 +1199,7 @@ void handleImport_B (struct X3D_Node *nodeptr, char *nodeName,char *nodeImport, 
 		as - our execution context/scene's DEF name / alias - can be null in which case use nodeImport
 	*/
 	struct X3D_Proto *context = hasContext(nodeptr);
-	if(context){
+	if(context && nodeName && nodeImport){
 		struct IMEXPORT *mxport = MALLOCV(sizeof(struct IMEXPORT));
 		if(!context->__IMPORTS) context->__IMPORTS = newVector(struct IMEXPORT *,4);
 		mxport->mxname = STRDUP(nodeImport);
@@ -5334,6 +5340,7 @@ void registerParentIfManagedField(int type, int mode, BOOL isPublic, union anyVr
 					if( !sfn->_parentVector)
 						sfn->_parentVector = newVector(struct X3D_Node*,2);
 					vector_pushBack(struct X3D_Node*, sfn->_parentVector, parent);
+					sfn->referenceCount++; /* balances the -- in cleanFieldIfManaged */
 				}
 			}
 		}
@@ -7037,7 +7044,12 @@ void load_externProtoDeclare (struct X3D_Proto *node) {
 					resitem_enqueue(ml_new(res));
 				} else if ((res->status == ress_failed) || (res->status == ress_invalid)) {
 					//no hope left
-					printf ("resource failed to load\n");
+					printf ("ExternProtoDeclare '%s': external resource failed to load\n", (char *)(node->__typename ? node->__typename : "(unnamed)"));
+					if (node->__protoDeclares == NULL || vectorSize(node->__protoDeclares) == 0) {
+						printf("ExternProtoDeclare '%s': no PROTO %s found in external library\n",
+							(char *)(node->__typename ? node->__typename : "(unnamed)"),
+							node->__afterPound ? (char *)node->__afterPound : "(first declaration)");
+					}
 					node->__loadstatus = LOAD_STABLE; // a "do-nothing" approach 
 				} else	if (res->status == ress_parsed) {
 					//fetch the particular desired PROTO from the libraryScene, and place in _protoDeclares

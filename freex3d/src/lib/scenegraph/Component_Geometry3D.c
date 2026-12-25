@@ -32,6 +32,10 @@ X3D Geometry 3D Component
 #include <display.h>
 #include <internal.h>
 
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
+
 #include <libFreeWRL.h>
 
 #include "../vrml_parser/Structs.h"
@@ -971,6 +975,7 @@ void render_Sphere (struct X3D_Sphere *node) {
 	if(DESIRE(getShaderFlags().base,SHADINGSTYLE_WIRE)){
 		//wireframe triangles
 		FW_GL_BINDBUFFER(GL_ELEMENT_ARRAY_BUFFER, node->__wireindicesVBO);
+
 		sendElementsToGPU(GL_LINES,TRISINSPHERE *3, (int *)BUFFER_OFFSET(0)); //node->__wireindices);
 	}else{
 		FW_GL_BINDBUFFER(GL_ELEMENT_ARRAY_BUFFER, node->__SphereIndxVBO);

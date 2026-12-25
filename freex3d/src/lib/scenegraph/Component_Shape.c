@@ -31,6 +31,9 @@ X3D Shape Component
 #include <system.h>
 #include <display.h>
 #include <internal.h>
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 
 #include <libFreeWRL.h>
 
@@ -361,7 +364,7 @@ void compile_Material (struct X3D_Material *node) {
 	node->ambientIntensity = fclamp(node->ambientIntensity,0.0f,1.0f);
 	node->shininess = fclamp(node->shininess,0.0f,1.0f);
 	node->occlusionStrength = fclamp(node->occlusionStrength, 0.0f, 1.0f);
-	node->normalScale = fclamp(node->normalScale, 1.0f, 1.e9f); //one to infinity
+	node->normalScale = fclamp(node->normalScale, 0.0f, 1.e9f); // X3D 4.0 permits zero and sub-unit normal-map strength
 	node->transparency = fclamp(node->transparency,0.0f,1.0f);
 	fvecclamp3f(node->diffuseColor.c,0.0f,1.0f);
 	fvecclamp3f(node->emissiveColor.c,0.0f,1.0f);
@@ -1456,10 +1459,16 @@ void child_Shape (struct X3D_Shape *node) {
 				enableGlobalShader(scap);
 				sendMatriciesToShader(scap);  //send matrices
 				render_node(tmpNG);
+				/*
 				if (peek_group_visible()) {  //v4 X3DGroupingNode .visible 
 					//reallyDraw();
 					reallyDrawOnce();
 				}
+				*/
+		                if (peek_group_visible()) {
+                    			PRINT_GL_ERROR_IF_ANY("child_shape before reallyDrawOnce");
+                    			reallyDrawOnce();
+                		}
 				clearDraw(); //other shaders like cursorDraw, extent6f_draw need this stack cleared
 				finishedWithGlobalShader();
 
@@ -1689,28 +1698,12 @@ void child_Shape (struct X3D_Shape *node) {
 		//PRINT_GL_ERROR_IF_ANY("BEFORE render node");
 		push_shape(node);
 		render_node(tmpNG);
-		//PRINT_GL_ERROR_IF_ANY("AFTER render node");
-
-			
-		//printf("%s",stringNodeType(tmpNG->_nodeType));
-		//solid TRUE/FALSE on geom controls if backface culling
-		if(peek_group_visible()){  //v4 X3DGroupingNode .visible 
-			PRINT_GL_ERROR_IF_ANY("child_shape before reallyDrawOnce");
-			//reallyDraw();
-			reallyDrawOnce();
-			//PRINT_GL_ERROR_IF_ANY("child_shape after reallyDrawOnce");
-			static int err_count = 0;
-			if (err_count < 10) {
-				//just 10 reports, then end user gets the idea
-				GLenum _global_gl_err = glGetError();
-				while (_global_gl_err != GL_NONE && err_count < 10) {
-					PRINT_GL_ERROR(_global_gl_err);
-					printf(" here: %s (%s:%d)\n", "child_shape after reallyDrawOnce", "Component_Shape", __LINE__);
-					_global_gl_err = glGetError();
-					err_count++;
-				}
-			}
-
+		// ADDITIONS START HERE
+		int shape_is_visible = peek_group_visible();
+		if (shape_is_visible) {
+		    PRINT_GL_ERROR_IF_ANY("child_shape before reallyDrawOnce");
+		    reallyDrawOnce();
+		    PRINT_GL_ERROR_IF_ANY("child_shape after reallyDrawOnce");
 		}
 		pop_shape();
 		clearDraw(); //other shaders like cursorDraw, extent6f_draw need this stack cleared
@@ -1925,7 +1918,7 @@ void compile_UnlitMaterial (struct X3D_UnlitMaterial *node) {
 	/* verify that the numbers are within range */
 	node->transparency = fclamp(node->transparency,0.0f,1.0f);
 	fvecclamp3f(node->emissiveColor.c,0.0f,1.0f);
-	node->normalScale = fclamp(node->normalScale, 1.0f, 1.e9f); //1 to infinity
+	node->normalScale = fclamp(node->normalScale, 0.0f, 1.e9f); // X3D 4.0 permits zero and sub-unit normal-map strength
 	if(!node->_material){
 		node->_material = malloc(sizeof(struct fw_MaterialParameters));
 		register_node_gc(node,node->_material);
@@ -2055,7 +2048,7 @@ void compile_PhysicalMaterial (struct X3D_PhysicalMaterial *node) {
 	node->metallic = fclamp(node->metallic,0.0f,1.0f);
 	node->transparency = fclamp(node->transparency,0.0f,1.0f);
 	node->occlusionStrength = fclamp(node->occlusionStrength, 0.0f, 1.0f);
-	node->normalScale = fclamp(node->normalScale, 1.0f, 1.e9f); //one to infinity
+	node->normalScale = fclamp(node->normalScale, 0.0f, 1.e9f); // X3D 4.0 permits zero and sub-unit normal-map strength
 	fvecclamp3f(node->baseColor.c,0.0f,1.0f);
 	fvecclamp3f(node->emissiveColor.c,0.0f,1.0f);
 

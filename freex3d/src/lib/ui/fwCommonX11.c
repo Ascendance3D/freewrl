@@ -1,3 +1,38 @@
+#include <config.h>
+#include <system.h>
+#include <display.h>
+#include <internal.h>
+#include <libFreeWRL.h>
+#ifdef WASM_STUBS
+
+void fv_switch_to_mode(int i) { (void)i; }
+void* fv_find_best_visual(void) { return 0; }
+int fv_create_colormap(void) { return 1; }
+void fv_resetGeometry(void) {}
+int fv_open_display(void) { return 1; }
+bool fv_create_GLcontext(void) { return 1; }
+bool fv_create_GLcontext1(freewrl_params_t *share) { (void)share; return 1; }
+bool fv_bind_GLcontext(void) { return 1; }
+void loadCursors(void) {}
+void setCursor(int ccurse) { (void)ccurse; }
+void setWindowTitle(void) {}
+int fv_create_window_and_context(freewrl_params_t *params, freewrl_params_t *share) {
+    (void)share;
+    if (params) {
+        gglobal()->display.display_initialized = 1;
+    }
+    return 1;
+}
+void fv_swapbuffers(freewrl_params_t* d) { (void)d; }
+int platform2web3dActionKeyLINUX(int platformKey) { return platformKey; }
+void handle_Xevents(int event) { (void)event; }
+void fwl_getScreenDim(int *wi, int *he) {
+    ttglobal tg = gglobal();
+    if (wi) *wi = tg->display.screenWidth;
+    if (he) *he = tg->display.screenHeight;
+}
+
+#else
 /*
 
   FreeWRL support library.
@@ -754,3 +789,4 @@ void handle_Xevents(XEvent event) {
 
 
 #endif /* IPHONE */
+#endif

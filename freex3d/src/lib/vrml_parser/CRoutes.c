@@ -2284,6 +2284,7 @@ void cleanFieldIfManaged(int type,int mode,BOOL isPublic, struct X3D_Node* paren
 			for(k=0;k<n;k++)
 			{
 				sfn = plist[k];
+				if(!sfn) continue;
 				remove_parent(sfn,parent);
 				//remove parent should return a bool if found, so we know if we can/should decrement referenceCount
 				sfn->referenceCount--;

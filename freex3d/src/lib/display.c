@@ -570,7 +570,12 @@ bool initialize_rdr_caps()
 #else
 	p->rdr_caps.extensions = (char *) FW_GL_GETSTRING(GL_EXTENSIONS);
 #endif
-    FW_GL_GETBOOLEANV(GL_STEREO,&(p->rdr_caps.quadBuffer));
+#ifdef WASM_STUBS
+    /* WebGL does not support stereo buffers. */
+    p->rdr_caps.quadBuffer = GL_FALSE;
+#else
+    FW_GL_GETBOOLEANV(GL_STEREO, &(p->rdr_caps.quadBuffer));
+#endif
     //if (rdr_caps.quadBuffer) ConsoleMessage("INIT HAVE QUADBUFFER"); else ConsoleMessage("INIT_ NO QUADBUFFER");
     ConsoleMessage("openGL version %s\n",p->rdr_caps.version);
 	get_GLSL_max_version();

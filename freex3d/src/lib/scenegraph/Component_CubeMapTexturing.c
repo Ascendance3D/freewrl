@@ -361,9 +361,23 @@ void render_ComposedCubeMapTexture(struct X3D_ComposedCubeMapTexture* node) {
 						ttiface = getTableTableFromTextureNode(X3D_NODE(texface));
 						if (ttiface->status == TEX_LOADED) {
 							glBindTexture(GL_TEXTURE_2D, ttiface->OpenGLTexture);
-							unsigned char* texdata = malloc(ttiface->x * ttiface->y * 4);
-							// https://www.khronos.org/registry/OpenGL-Refpages/gl4/html/glGetTexImage.xhtml
+							unsigned char* texdata = malloc((size_t)ttiface->x * (size_t)ttiface->y * 4);
+							if (texdata == NULL) {
+								glBindTexture(GL_TEXTURE_2D, 0);
+								continue;
+							}
+#ifdef __EMSCRIPTEN__
+							/* WebGL 2 removed glGetTexImage; read the texture through an FBO. */
+							if (!fw_wasm_read_texture_2d(ttiface->OpenGLTexture,
+											 ttiface->x, ttiface->y, texdata)) {
+								free(texdata);
+								glBindTexture(GL_TEXTURE_2D, 0);
+								continue;
+							}
+#else
+							// Desktop OpenGL supports direct texture readback.
 							glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, texdata);
+#endif
 							texture_flipy(ttiface->x, ttiface->y, 4, texdata);
 							glBindTexture(GL_TEXTURE_2D, 0);
 							glBindTexture(GL_TEXTURE_CUBE_MAP, tti->OpenGLTexture);

@@ -1018,7 +1018,7 @@ void convert_duk_to_fwvals_new(duk_context *ctx, int nargs, int istack, struct A
 
 	nUsable = arglist.iVarArgStartsAt > -1 ? nargs : arglist.nfixedArg;
 	nNeeded = max(nUsable,arglist.nfixedArg);
-	pars = malloc(nNeeded*sizeof(struct FWVAL));
+	pars = calloc(nNeeded,sizeof(struct FWVAL));
 	(*args) = pars;
 	//QC and genericization of incoming parameters
 	(*argc) = nNeeded;
@@ -1674,6 +1674,14 @@ int cfunction(duk_context *ctx) {
 		if(scriptnode)
 			ec = (void *)scriptnode->_executionContext;
 		//<<
+		/* a script argument that could not be converted to a field has no data: don't call */
+		for(int k=0;k<argc && k<nargs;k++){
+			if(pars[k].itype == 'W' && !pars[k]._web3dval.native){
+				printf("script: bad argument %d to %s()\n",k,fwFunc);
+				free(pars);
+				return 0;
+			}
+		}
 		nr = fs->call(fwt,ec,parent,argc,pars,&fwretval);
 		if(nr){
 			nr = fwval_duk_push(ctx,&fwretval,valueChanged);
